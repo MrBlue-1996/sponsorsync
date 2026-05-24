@@ -26,7 +26,7 @@ beforeEach(() => {
 describe("GET /api/templates - auth guards", () => {
   it("returns 401 when not authenticated", async () => {
     mockAuth(null);
-    const response = await GET();
+    const response = await GET(new Request("http://localhost:3000/api/templates"));
     expect(response.status).toBe(401);
     const body = await response.json();
     expect(body.error).toBe("Unauthorized");
@@ -34,14 +34,14 @@ describe("GET /api/templates - auth guards", () => {
 
   it("returns 401 when session has no user id", async () => {
     mockAuth({ user: {} } as any);
-    const response = await GET();
+    const response = await GET(new Request("http://localhost:3000/api/templates"));
     expect(response.status).toBe(401);
   });
 });
 
 describe("GET /api/templates", () => {
   it("returns empty templates array", async () => {
-    const response = await GET();
+    const response = await GET(new Request("http://localhost:3000/api/templates"));
     const body = await response.json();
 
     expect(response.status).toBe(200);

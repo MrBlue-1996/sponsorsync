@@ -12,7 +12,7 @@ const createTemplateSchema = z.object({
   category: z.enum(TEMPLATE_CATEGORY_VALUES).optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -105,7 +105,7 @@ describe("Auth guard edge cases across all recently changed routes", () => {
 
     it("GET /api/templates returns 401", async () => {
       const { GET } = await import("@/app/api/templates/route");
-      const res = await GET();
+      const res = await GET(new Request("http://localhost:3000/api/templates"));
       expect(res.status).toBe(401);
     });
 
@@ -257,7 +257,7 @@ describe("Auth guard edge cases across all recently changed routes", () => {
 
     it("GET /api/templates returns 401", async () => {
       const { GET } = await import("@/app/api/templates/route");
-      const res = await GET();
+      const res = await GET(new Request("http://localhost:3000/api/templates"));
       expect(res.status).toBe(401);
     });
 
@@ -689,7 +689,7 @@ describe("GET /api/integrations edge cases", () => {
 describe("Concurrent request patterns", () => {
   it("handles multiple GET /api/templates requests simultaneously", async () => {
     const { GET } = await import("@/app/api/templates/route");
-    const requests = Array.from({ length: 5 }, () => GET());
+    const requests = Array.from({ length: 5 }, () => GET(new Request("http://localhost:3000/api/templates")));
     const responses = await Promise.all(requests);
     for (const res of responses) {
       expect(res.status).toBe(200);
@@ -724,7 +724,7 @@ describe("Concurrent request patterns", () => {
 describe("Response format consistency", () => {
   it("GET /api/templates returns JSON with templates key", async () => {
     const { GET } = await import("@/app/api/templates/route");
-    const res = await GET();
+    const res = await GET(new Request("http://localhost:3000/api/templates"));
     const body = await res.json();
     expect(body).toHaveProperty("templates");
     expect(Array.isArray(body.templates)).toBe(true);
@@ -792,7 +792,7 @@ describe("Response format consistency", () => {
     const { GET: getIntegrations } = await import("@/app/api/integrations/route");
 
     const responses = await Promise.all([
-      getTemplates(),
+      getTemplates(new Request("http://localhost:3000/api/templates")),
       getDeliverables(),
       getIntegrations(),
     ]);
