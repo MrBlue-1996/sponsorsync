@@ -145,4 +145,102 @@ describe("PUT /api/settings/profile", () => {
     expect(body).toHaveProperty("error");
     expect(body.error).toBe("Unauthorized");
   });
+
+  it("returns 400 when request body is not valid JSON", async () => {
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: "not valid json{{{",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns 400 when request body is empty string", async () => {
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: "",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns 400 for truncated JSON", async () => {
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: '{"name": "Test"',
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns JSON content type for invalid JSON error", async () => {
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: "invalid",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
+  it("updates email and returns updated profile", async () => {
+    const updatedProfile = { id: "user-1", email: "new@test.com", name: "Test User", image: null };
+    (updateUserProfile as ReturnType<typeof vi.fn>).mockResolvedValue(updatedProfile);
+
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: JSON.stringify({ email: "new@test.com" }),
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.profile).toEqual(updatedProfile);
+    expect(updateUserProfile).toHaveBeenCalledWith("user-1", { email: "new@test.com" });
+  });
+
+  it("updates image and returns updated profile", async () => {
+    const updatedProfile = { id: "user-1", email: "test@test.com", name: "Test User", image: "https://img.url" };
+    (updateUserProfile as ReturnType<typeof vi.fn>).mockResolvedValue(updatedProfile);
+
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: JSON.stringify({ image: "https://img.url" }),
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.profile.image).toBe("https://img.url");
+  });
+
+  it("handles empty JSON object body", async () => {
+    const updatedProfile = { id: "user-1", email: "test@test.com", name: "Test User", image: null };
+    (updateUserProfile as ReturnType<typeof vi.fn>).mockResolvedValue(updatedProfile);
+
+    const request = new Request("http://localhost:3000/api/settings/profile", {
+      method: "PUT",
+      body: JSON.stringify({}),
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+    expect(updateUserProfile).toHaveBeenCalledWith("user-1", {});
+  });
 });

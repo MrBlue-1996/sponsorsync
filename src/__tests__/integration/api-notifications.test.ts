@@ -185,4 +185,86 @@ describe("PUT /api/notifications", () => {
     const body = await response.json();
     expect(body.error).toBe("Invalid request body");
   });
+
+  it("returns 400 when request body is not valid JSON", async () => {
+    const request = new Request("http://localhost:3000/api/notifications", {
+      method: "PUT",
+      body: "not valid json{{{",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns 400 when request body is empty string", async () => {
+    const request = new Request("http://localhost:3000/api/notifications", {
+      method: "PUT",
+      body: "",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns 400 for truncated JSON", async () => {
+    const request = new Request("http://localhost:3000/api/notifications", {
+      method: "PUT",
+      body: '{"notificationId": "abc"',
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns JSON content type for invalid JSON error", async () => {
+    const request = new Request("http://localhost:3000/api/notifications", {
+      method: "PUT",
+      body: "invalid",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
+  it("prioritizes markAllRead over notificationId when both provided", async () => {
+    mocks.markAllRead.mockResolvedValue(5);
+
+    const request = new Request("http://localhost:3000/api/notifications", {
+      method: "PUT",
+      body: JSON.stringify({ markAllRead: true, notificationId: "notif-1" }),
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.markedRead).toBe(5);
+    expect(mocks.markAllRead).toHaveBeenCalledWith("user-1");
+    expect(mocks.markRead).not.toHaveBeenCalled();
+  });
+
+  it("handles markAllRead returning zero count", async () => {
+    mocks.markAllRead.mockResolvedValue(0);
+
+    const request = new Request("http://localhost:3000/api/notifications", {
+      method: "PUT",
+      body: JSON.stringify({ markAllRead: true }),
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await PUT(request);
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.markedRead).toBe(0);
+  });
 });

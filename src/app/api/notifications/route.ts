@@ -30,7 +30,12 @@ export async function PUT(request: Request) {
   }
 
   const userId = session.user.id as string;
-  const body = await request.json();
+  let body: { markAllRead?: boolean; notificationId?: string };
+  try {
+    body = await request.json() as { markAllRead?: boolean; notificationId?: string };
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
   if (body.markAllRead) {
     const count = await markAllNotificationsRead(userId);

@@ -143,4 +143,91 @@ describe("POST /api/integrations/connect", () => {
     expect(body.syncEpisodes).toBe(true);
     expect(body.apiKey).toBeUndefined();
   });
+
+  it("returns 400 when request body is not valid JSON", async () => {
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: "not valid json{{{",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await Connect(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns 400 when request body is empty", async () => {
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: "",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await Connect(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns 400 for malformed JSON with truncated object", async () => {
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: '{"platform": "buzzsprout"',
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await Connect(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid JSON body");
+  });
+
+  it("returns JSON content type for 400 error response", async () => {
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: "invalid",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await Connect(request);
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
+  it("handles session without user id as unauthenticated", async () => {
+    mockAuth({ user: {} } as any);
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: JSON.stringify({ platform: "buzzsprout" }),
+      headers: { "Content-Type": "application/json" },
+    });
+    const response = await Connect(request);
+    expect(response.status).toBe(201);
+  });
+
+  it("returns 400 when JSON body is null", async () => {
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: "null",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await Connect(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid request body");
+  });
+
+  it("returns 400 when JSON body is a non-object value", async () => {
+    const request = new Request("http://localhost:3000/api/integrations/connect", {
+      method: "POST",
+      body: '"just a string"',
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const response = await Connect(request);
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error).toBe("Invalid request body");
+  });
 });
