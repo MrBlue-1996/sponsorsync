@@ -32,11 +32,32 @@ describe("getServerSessionOrNull", () => {
     expect(result).toBeNull();
   });
 
-  it("returns session when session has user but no id", async () => {
+  it("returns null when session has user but no id", async () => {
     (getServerSession as ReturnType<typeof vi.fn>).mockResolvedValue({ user: {} });
 
     const result = await getServerSessionOrNull();
-    expect(result).toEqual({ user: {} });
+    expect(result).toBeNull();
+  });
+
+  it("returns null when session is undefined", async () => {
+    (getServerSession as ReturnType<typeof vi.fn>).mockResolvedValue(undefined as any);
+
+    const result = await getServerSessionOrNull();
+    expect(result).toBeNull();
+  });
+
+  it("returns null when session has empty string id", async () => {
+    (getServerSession as ReturnType<typeof vi.fn>).mockResolvedValue({ user: { id: "" } });
+
+    const result = await getServerSessionOrNull();
+    expect(result).toBeNull();
+  });
+
+  it("returns null when session is empty object", async () => {
+    (getServerSession as ReturnType<typeof vi.fn>).mockResolvedValue({} as any);
+
+    const result = await getServerSessionOrNull();
+    expect(result).toBeNull();
   });
 
   it("returns session when session has user with id", async () => {
