@@ -52,6 +52,19 @@ export async function createPayment(data: typeof payments.$inferInsert) {
   return payment;
 }
 
+export async function markPaymentPaidFromWebhook(id: string, paidDate: string) {
+  const [payment] = await db
+    .update(payments)
+    .set({
+      status: "paid",
+      paidDate,
+      updatedAt: new Date(),
+    })
+    .where(eq(payments.id, id))
+    .returning();
+  return payment;
+}
+
 export async function updatePayment(id: string, data: Partial<typeof payments.$inferInsert>, userId: string) {
   const ownershipCheck = await db
     .select({ id: payments.id })
